@@ -316,9 +316,23 @@
                         }
             }
 
+            // Normalize browser arrow keys and Android TV DPAD key codes.
+            // Android TV browsers may expose DPAD_LEFT/RIGHT as either the
+            // standard DOM arrow key (37/39) or Android key codes (21/22).
+            function getHorizontalDirection(event) {
+                const key = String(event.key || '').toLowerCase();
+                const code = event.keyCode || event.which;
+                if (key === 'arrowleft' || key === 'left' || key === 'dpad_left'
+                    || code === 37 || code === 21) return 37;
+                if (key === 'arrowright' || key === 'right' || key === 'dpad_right'
+                    || code === 39 || code === 22) return 39;
+                return null;
+            }
+
             function releaseDinosaurMovement(event) {
-                if (event.keyCode !== 37 && event.keyCode !== 39) return;
-                pressedMovementKeys.delete(event.keyCode);
+                const direction = getHorizontalDirection(event);
+                if (direction === null) return;
+                pressedMovementKeys.delete(direction);
                 if (!pressedMovementKeys.size) {
                     if (dinoAnimationTimer) {
                         clearInterval(dinoAnimationTimer);
@@ -1020,20 +1034,24 @@
             }
 
 
-            document.onkeydown = function (e) {
+            document.addEventListener('keydown', function (e) {
                 if (!gameRunning) return;
+
+                const direction = getHorizontalDirection(e);
                 if (skinMenuOpen) {
-                    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    if (direction !== null) {
                         e.preventDefault();
-                        selectSkin(selectedSkinIndex + (e.key === 'ArrowRight' ? 1 : -1));
-                    } else if (e.key === 'Enter') {
+                        selectSkin(selectedSkinIndex + (direction === 39 ? 1 : -1));
+                    } else if (e.key === 'Enter' || e.keyCode === 13 || e.keyCode === 23) {
                         e.preventDefault();
                         closeSkinMenu(true);
-                    } else if (e.key === 'Escape') {
+                    } else if (e.key === 'Escape' || e.keyCode === 4) {
+                        e.preventDefault();
                         closeSkinMenu(false);
                     }
                     return;
                 }
+
                 if ((e.key === 's' || e.key === 'S') && !gamePaused) {
                     const cheatInProgress = isCheatPrefixInProgress(e.key);
                     if (!cheatInProgress) {
@@ -1041,22 +1059,21 @@
                         return;
                     }
                 }
-                if (gamePaused) return;
-                switch (e.keyCode) {
-                    case 37:
-                        let left = $('#dino').css('left');
-                        let left1 = parseInt(left.replace("px", ""));
-                        if (left1 <= 5) { break}
-                        beginDinosaurMovement(37, 'left', left1 - 15);
-                        break;
-                    case 39:
-                        let right = $('#dino').css('left');
-                        let right1 = parseInt(right.replace("px", ""));
-                        if (right1 >= 950) { break}
-                        beginDinosaurMovement(39, 'right', right1 + 15);
-                        break;
+                if (gamePaused || direction === null) return;
+
+                // Stop Android TV's default spatial-focus navigation from
+                // moving focus away from the game while the player steers.
+                e.preventDefault();
+                const dinosaur = $('#dino');
+                if (!dinosaur.length) return;
+                const currentLeft = parseInt(dinosaur.css('left'), 10) || 0;
+                const nextLeft = direction === 37
+                    ? Math.max(5, currentLeft - 15)
+                    : Math.min(GAME_WIDTH - DINO_WIDTH - 2, currentLeft + 15);
+                if (nextLeft !== currentLeft) {
+                    beginDinosaurMovement(direction, direction === 37 ? 'left' : 'right', nextLeft);
                 }
-            };
+            }, { passive: false });
 
             document.addEventListener('keyup', releaseDinosaurMovement);
             window.addEventListener('blur', function () {
@@ -1072,6 +1089,14 @@
             centerGameStage();
             prepareDinosaurAnimations();
             startGame();
+
+            // Keep the document as the active input target on TV browsers,
+            // where the remote sends DPAD events only to the focused element.
+            document.body.setAttribute('tabindex', '-1');
+            document.body.focus();
+            window.addEventListener('pointerdown', function () {
+                if (!skinMenuOpen) document.body.focus();
+            });
 
         });
 
