@@ -952,9 +952,16 @@
                     return;
                 }
                 if (top1 > 530) {
-                    let impact = $(object).position().left - 25;
+                    // Convert the meteor's rendered center back into game-canvas coordinates.
+                    // This keeps the crater aligned when the TV/browser scales or positions the stage.
+                    const meteoriteBounds = $(object)[0].getBoundingClientRect();
+                    const canvasBounds = document.getElementById("canvas").getBoundingClientRect();
+                    const impactX = (meteoriteBounds.left + meteoriteBounds.width / 2 - canvasBounds.left)
+                        * GAME_WIDTH / canvasBounds.width;
+                    const craterWidth = 120;
+                    const impact = Math.round(impactX - craterWidth / 2);
                     let uniqueTimestamp = Math.round(+new Date() / 1000).toString();
-                    $("#canvas").append("<img src=\"./meteor-crater.png?v=20261231-1\" style=\"width:120px; left:" + impact + "px; top:580px; position: absolute\" id=\"crater" + uniqueTimestamp + "\" name=\"crater" + uniqueTimestamp + "\" />");
+                    $("#canvas").append("<img src=\"./meteor-crater.png?v=20261231-2\" style=\"width:" + craterWidth + "px; left:" + impact + "px; top:580px; position: absolute\" id=\"crater" + uniqueTimestamp + "\" name=\"crater" + uniqueTimestamp + "\" />");
 
                     sleep(1500).then(() => {
                         $('#crater' + uniqueTimestamp).fadeOut(30);
