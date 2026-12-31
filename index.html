@@ -1075,6 +1075,31 @@
                 }
             }, { passive: false });
 
+            // BrowseHere's virtual mouse can move even when it does not emit DPAD key events.
+            // When pointer movement reaches the page, map the cursor to the game stage
+            // and steer the dinosaur horizontally. Keep keyboard/DPAD handling above intact.
+            const gameStage = document.getElementById('canvas');
+            if (gameStage) {
+                gameStage.addEventListener('pointermove', function (event) {
+                    if (!gameRunning || gamePaused || skinMenuOpen) return;
+                    const bounds = gameStage.getBoundingClientRect();
+                    if (!bounds.width) return;
+                    const stageX = (event.clientX - bounds.left) * GAME_WIDTH / bounds.width;
+                    const nextLeft = Math.max(5, Math.min(
+                        GAME_WIDTH - DINO_WIDTH - 2,
+                        Math.round(stageX - DINO_WIDTH / 2)
+                    ));
+                    const dinosaur = $('#dino');
+                    if (!dinosaur.length) return;
+                    const currentLeft = parseInt(dinosaur.css('left'), 10) || 0;
+                    if (nextLeft !== currentLeft) {
+                        dinosaur.css('left', nextLeft + 'px');
+                        dinoFacing = nextLeft < currentLeft ? 'left' : 'right';
+                        renderDinosaurFrame();
+                    }
+                }, { passive: true });
+            }
+
             document.addEventListener('keyup', releaseDinosaurMovement);
             window.addEventListener('blur', function () {
                 if (dinoAnimationTimer) {
