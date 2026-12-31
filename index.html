@@ -146,6 +146,7 @@
             let dinosaurImmune = false;
             let dinosaurImmunityTimer = null;
             let dinoAnimationTimer = null;
+            let clickWalkTimer = null;
             let dinoFacing = 'right';
             let currentDinoFrame = 0;
             let pressedMovementKeys = new Set();
@@ -182,6 +183,7 @@
                 dinosaurImmunityTimer = null;
                 dinosaurImmune = false;
                 dinoAnimationTimer = null;
+                clickWalkTimer = null;
                 pressedMovementKeys.clear();
                 meteoriteProcess = null;
                 meteoriteSpawnTimer = null;
@@ -307,7 +309,61 @@
                         return false;
             }
 
+            // Smooth pointer-directed walking is isolated from keyboard/DPAD movement.
+            function stopClickWalk() {
+                if (clickWalkTimer) {
+                    clearInterval(clickWalkTimer);
+                    gameTimers.delete(clickWalkTimer);
+                    clickWalkTimer = null;
+                }
+            }
+
+            function startClickWalk(destinationLeft) {
+                stopClickWalk();
+                if (!gameRunning || gamePaused || skinMenuOpen) return;
+
+                const dinosaur = document.getElementById('dino');
+                if (!dinosaur) return;
+
+                const startLeft = parseFloat(dinosaur.style.left) || 0;
+                const distance = destinationLeft - startLeft;
+                if (Math.abs(distance) < 1) return;
+
+                dinoFacing = distance < 0 ? 'left' : 'right';
+                const startedAt = performance.now();
+                const duration = Math.max(180, Math.abs(distance) / 280 * 1000);
+                let lastFrameAt = startedAt;
+
+                clickWalkTimer = gameInterval(function () {
+                    if (!gameRunning || gamePaused || skinMenuOpen) {
+                        stopClickWalk();
+                        return;
+                    }
+
+                    const now = performance.now();
+                    const progress = Math.min(1, (now - startedAt) / duration);
+                    const eased = progress * progress * (3 - 2 * progress);
+                    dinosaur.style.left = (startLeft + distance * eased) + 'px';
+
+                    if (now - lastFrameAt >= 100) {
+                        const animationId = equippedSkin === 'frost' && frostSaurusUnlocked
+                            ? 'frost' : 'default';
+                        const frameCount = DINO_ANIMATIONS[animationId].frames.length;
+                        if (frameCount) currentDinoFrame = (currentDinoFrame + 1) % frameCount;
+                        renderDinosaurFrame();
+                        lastFrameAt = now;
+                    }
+
+                    if (progress >= 1) {
+                        dinosaur.style.left = destinationLeft + 'px';
+                        stopClickWalk();
+                        renderDinosaurFrame();
+                    }
+                }, 16);
+            }
+
             function beginDinosaurMovement(keyCode, direction, nextLeft) {
+                        stopClickWalk();
                         $('#dino').css('left', nextLeft + 'px');
                         pressedMovementKeys.add(keyCode);
                         dinoFacing = direction;
@@ -1133,9 +1189,7 @@
                     if (!dinosaur.length) return;
                     const currentLeft = parseInt(dinosaur.css('left'), 10) || 0;
                     if (nextLeft !== currentLeft) {
-                        dinosaur.css('left', nextLeft + 'px');
-                        dinoFacing = nextLeft < currentLeft ? 'left' : 'right';
-                        renderDinosaurFrame();
+                        startClickWalk(nextLeft);
                     }
                 }, { passive: true });
             }
