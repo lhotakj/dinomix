@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
     <meta http-equiv="Pragma" content="no-cache"/>
     <meta http-equiv="Expires" content="0"/>
-    <link href="style.css?v=20261231-2" rel="stylesheet" type="text/css"/>
+    <link href="style.css?v=20261231-3" rel="stylesheet" type="text/css"/>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
     <script>
 
@@ -316,6 +316,12 @@
                     gameTimers.delete(clickWalkTimer);
                     clickWalkTimer = null;
                 }
+                const dinosaur = document.getElementById('dino');
+                if (dinosaur) {
+                    const currentLeft = window.getComputedStyle(dinosaur).left;
+                    dinosaur.style.transition = 'none';
+                    if (currentLeft && currentLeft !== 'auto') dinosaur.style.left = currentLeft;
+                }
             }
 
             function startClickWalk(destinationLeft) {
@@ -325,41 +331,34 @@
                 const dinosaur = document.getElementById('dino');
                 if (!dinosaur) return;
 
-                const startLeft = parseFloat(dinosaur.style.left) || 0;
+                // Use the rendered position, not only the inline style, so a second
+                // click can redirect a dinosaur while its previous transition is active.
+                const startLeft = parseFloat(window.getComputedStyle(dinosaur).left) || 0;
                 const distance = destinationLeft - startLeft;
                 if (Math.abs(distance) < 1) return;
 
                 dinoFacing = distance < 0 ? 'left' : 'right';
-                const startedAt = performance.now();
                 const duration = Math.max(180, Math.abs(distance) / 280 * 1000);
-                let lastFrameAt = startedAt;
+
+                // CSS performs the actual movement smoothly; a separate timer advances
+                // the walking sprite without touching the position animation.
+                void dinosaur.offsetWidth;
+                dinosaur.style.transition = 'left ' + duration + 'ms linear';
+                dinosaur.style.left = destinationLeft + 'px';
 
                 clickWalkTimer = gameInterval(function () {
-                    if (!gameRunning || gamePaused || skinMenuOpen) {
-                        stopClickWalk();
-                        return;
-                    }
+                    const animationId = equippedSkin === 'frost' && frostSaurusUnlocked
+                        ? 'frost' : 'default';
+                    const frameCount = DINO_ANIMATIONS[animationId].frames.length;
+                    if (frameCount) currentDinoFrame = (currentDinoFrame + 1) % frameCount;
+                    renderDinosaurFrame();
 
-                    const now = performance.now();
-                    const progress = Math.min(1, (now - startedAt) / duration);
-                    const eased = progress * progress * (3 - 2 * progress);
-                    dinosaur.style.left = (startLeft + distance * eased) + 'px';
-
-                    if (now - lastFrameAt >= 100) {
-                        const animationId = equippedSkin === 'frost' && frostSaurusUnlocked
-                            ? 'frost' : 'default';
-                        const frameCount = DINO_ANIMATIONS[animationId].frames.length;
-                        if (frameCount) currentDinoFrame = (currentDinoFrame + 1) % frameCount;
-                        renderDinosaurFrame();
-                        lastFrameAt = now;
-                    }
-
-                    if (progress >= 1) {
-                        dinosaur.style.left = destinationLeft + 'px';
+                    const currentLeft = parseFloat(window.getComputedStyle(dinosaur).left) || 0;
+                    if (Math.abs(destinationLeft - currentLeft) < 1) {
                         stopClickWalk();
                         renderDinosaurFrame();
                     }
-                }, 16);
+                }, 100);
             }
 
             function beginDinosaurMovement(keyCode, direction, nextLeft) {
