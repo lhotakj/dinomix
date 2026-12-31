@@ -307,8 +307,18 @@
                         return false;
             }
 
-            function beginDinosaurMovement(keyCode, direction, nextLeft) {
-                        $('#dino').css('left', nextLeft + 'px');
+            function beginDinosaurMovement(keyCode, direction, nextLeft, smooth) {
+                        const dinosaur = $('#dino');
+                        if (smooth) {
+                            const currentLeft = parseInt(dinosaur.css('left'), 10) || 0;
+                            const distance = Math.abs(nextLeft - currentLeft);
+                            dinosaur.stop(true).animate(
+                                { left: nextLeft + 'px' },
+                                { duration: Math.max(180, Math.min(900, distance * 1.1)), queue: false }
+                            );
+                        } else {
+                            dinosaur.css('left', nextLeft + 'px');
+                        }
                         pressedMovementKeys.add(keyCode);
                         dinoFacing = direction;
                         const animationId = equippedSkin === 'frost' && frostSaurusUnlocked
@@ -1126,9 +1136,12 @@
                     if (!dinosaur.length) return;
                     const currentLeft = parseInt(dinosaur.css('left'), 10) || 0;
                     if (nextLeft !== currentLeft) {
-                        dinosaur.css('left', nextLeft + 'px');
-                        dinoFacing = nextLeft < currentLeft ? 'left' : 'right';
-                        renderDinosaurFrame();
+                        beginDinosaurMovement(
+                            nextLeft < currentLeft ? 37 : 39,
+                            nextLeft < currentLeft ? 'left' : 'right',
+                            nextLeft,
+                            true
+                        );
                     }
                 }, { passive: true });
             }
