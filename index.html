@@ -2,8 +2,11 @@
         "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en">
 <head>
-    <title>Title</title>
-    <link href="style.css" rel="stylesheet" type="text/css"/>
+    <title>Dinomix</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+    <meta http-equiv="Pragma" content="no-cache"/>
+    <meta http-equiv="Expires" content="0"/>
+    <link href="style.css?v=20261231-1" rel="stylesheet" type="text/css"/>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
     <script>
 
@@ -32,10 +35,10 @@
                     id: 'plain',
                     name: 'Forest',
                     subtitle: 'A wild adventure awaits!',
-                    background: './background.jpg',
+                    background: './background.jpg?v=20261231-1',
                     maxMeteorSpeed: 20,
                     eggsToUnlock: 10,
-                    meteoriteImage: './meteor-green.png',
+                    meteoriteImage: './meteor-green.png?v=20261231-1',
                     bannerColor: '#eaffd7',
                     bannerShadow: '0 0 20px #62c82e, 0 0 40px #1d6b24'
                 },
@@ -43,10 +46,10 @@
                     id: 'tundra',
                     name: 'Frosty Tundra',
                     subtitle: 'More eggs incoming!',
-                    background: './background-tundra.png',
+                    background: './background-tundra.png?v=20261231-1',
                     maxMeteorSpeed: 25,
                     eggsToUnlock: 25,
-                    meteoriteImage: './meteor-blue.png',
+                    meteoriteImage: './meteor-blue.png?v=20261231-1',
                     iceEffects: true,
                     snow: true,
                     iceEggs: true,
@@ -57,10 +60,10 @@
                     id: 'volcano',
                     name: 'Volcano',
                     subtitle: 'Hot and fiery!',
-                    background: './background-volcano.png',
+                    background: './background-volcano.png?v=20261231-1',
                     maxMeteorSpeed: 30,
                     eggsToUnlock: 20,
-                    meteoriteImage: './meteor-red.png',
+                    meteoriteImage: './meteor-red.png?v=20261231-1',
                     burningDust: true,
                     bannerColor: '#961A2F',
                     bannerShadow: '0 0 20px #FF6347, 0 0 40px #FF0000'
@@ -86,9 +89,9 @@
             const FROST_SAURUS_STORAGE_KEY = 'dinomix.frostSaurusUnlocked';
             const EQUIPPED_SKIN_STORAGE_KEY = 'dinomix.equippedSkin';
             const DINO_ANIMATIONS = {
-                default: { src: './dinosaurs/sprites-default.png', frames: [] },
-                frost: { src: './dinosaurs/sprites-ice.png', frames: [] },
-                lava: { src: './dinosaurs/sprites-lava.png', frames: [] }
+                default: { src: './dinosaurs/sprites-default.png?v=20261231-1', frames: [] },
+                frost: { src: './dinosaurs/sprites-ice.png?v=20261231-1', frames: [] },
+                lava: { src: './dinosaurs/sprites-lava.png?v=20261231-1', frames: [] }
             };
             const DINO_SPRITE_SHEET_BOUNDS = {
                 // Tuned to match the original static dino proportions inside 200x159.
@@ -98,8 +101,8 @@
             };
             const DINO_FALLBACK_IMAGES = {};
             const SKINS = [
-                { id: 'default', name: 'Dino Original', image: './dino1.png' },
-                { id: 'frost', name: 'Frostosaurus', image: './dino-frost.png', unlockRequired: true }
+                { id: 'default', name: 'Dino Original', image: './dino1.png?v=20261231-1' },
+                { id: 'frost', name: 'Frostosaurus', image: './dino-frost.png?v=20261231-1', unlockRequired: true }
             ];
             const SAFE_FALL_DISTANCE = DINO_WIDTH + Math.max(EGG_WIDTH, METEOR_WIDTH) + 10;
             const FALLING_OBJECT_MARGIN = 20;
@@ -282,8 +285,8 @@
                         });
 
                         [
-                            { id: 'default', src: './dino1.png' },
-                            { id: 'frost', src: './dino-frost.png' }
+                            { id: 'default', src: './dino1.png?v=20261231-1' },
+                            { id: 'frost', src: './dino-frost.png?v=20261231-1' }
                         ].forEach(function (skin) {
                             const image = new Image();
                             image.onload = renderDinosaurFrame;
@@ -361,7 +364,15 @@
 
             function moveDinosaurOneStep(direction) {
                 if (!gameRunning || gamePaused || skinMenuOpen) return;
-                moveDinosaurOneStep(direction);
+                const dinosaur = $('#dino');
+                if (!dinosaur.length) return;
+                const currentLeft = parseInt(dinosaur.css('left'), 10) || 0;
+                const nextLeft = direction === 37
+                    ? Math.max(5, currentLeft - 15)
+                    : Math.min(GAME_WIDTH - DINO_WIDTH - 2, currentLeft + 15);
+                if (nextLeft !== currentLeft) {
+                    beginDinosaurMovement(direction, direction === 37 ? 'left' : 'right', nextLeft);
+                }
             }
 
             function centerGameStage() {
@@ -446,7 +457,7 @@
                     class: 'frost-saurus-unlock'
                 }).append(
                     $('<div>').text('Congratulation for getting the Frostosaurus skin'),
-                    $('<img>', { src: './dino-frost.png', alt: 'Frostosaurus skin' })
+                    $('<img>', { src: './dino-frost.png?v=20261231-1', alt: 'Frostosaurus skin' })
                 );
                 $('#canvas').append(message);
                 frostUnlockMessagePromise = new Promise(function (resolve) {
@@ -585,7 +596,8 @@
                 updateBiomeCounterVisibility();
                 dinoFacing = 'right';
                 currentDinoFrame = 0;
-                $('#canvas').empty().append(
+                $('#canvas').children().not('#android-movement-controls').remove();
+                $('#canvas').append(
                     $('<canvas>', {
                         id: 'dino',
                         name: 'dino',
@@ -623,7 +635,7 @@
                 $('#canvas').css('background-repeat', 'no-repeat');
                 $('#canvas').css('background-size', 'contain, cover');
                 $('#canvas').toggleClass('ice-biome', Boolean(biome.iceEffects));
-                $('#meteorit').attr('src', biome.meteoriteImage || './meteor-green.png');
+                $('#meteorit').attr('src', biome.meteoriteImage || './meteor-green.png?v=20261231-1');
                 if (biome.snow) {
                     if (!snowInterval) startSnow();
                 } else {
@@ -942,7 +954,7 @@
                 if (top1 > 530) {
                     let impact = $(object).position().left - 25;
                     let uniqueTimestamp = Math.round(+new Date() / 1000).toString();
-                    $("#canvas").append("<img src=\"./meteor-crater.png\" style=\"width:120px; left:" + impact + "px; top:580px; position: absolute\" id=\"crater" + uniqueTimestamp + "\" name=\"crater" + uniqueTimestamp + "\" />");
+                    $("#canvas").append("<img src=\"./meteor-crater.png?v=20261231-1\" style=\"width:120px; left:" + impact + "px; top:580px; position: absolute\" id=\"crater" + uniqueTimestamp + "\" name=\"crater" + uniqueTimestamp + "\" />");
 
                     sleep(1500).then(() => {
                         $('#crater' + uniqueTimestamp).fadeOut(30);
@@ -1003,9 +1015,9 @@
                         const redTint = 'linear-gradient(rgba(255, 0, 0, 0.25), rgba(255, 0, 0, 0.25)), ';
                         $('#canvas').css('background-image', redTint + 'url("' + biome.background + '")');
 
-                        $(object).attr('src', 'egg-white-2.png');
+                        $(object).attr('src', 'egg-white-2.png?v=20261231-1');
                         sleep(50).then(() => {
-                            $(object).attr('src', 'egg-white-3.png');
+                            $(object).attr('src', 'egg-white-3.png?v=20261231-1');
                         });
                         sleep(50).then(() => applyBiomeVisuals());
                         sleep(1000).then(() => $(object).remove());
@@ -1023,7 +1035,7 @@
                 let pos = randomFallPosition(METEOR_WIDTH, eggInFlight ? eggPositionX : null);
                 meteoritePositionX = pos
                 meteoriteActive = true;
-                let meteoriteImage = getCurrentBiome().meteoriteImage || './meteor-green.png';
+                let meteoriteImage = getCurrentBiome().meteoriteImage || './meteor-green.png?v=20261231-1';
                 $("#canvas").append("<img src=\"" + meteoriteImage + "\" style=\"left:" + pos + "px; top:0px; width: 70px; position: absolute\" id=\"meteorit\" name=\"meteorit\" />");
                 meteoriteProcess = gameInterval(function () {
                     let d = performMeteoriteFall('#meteorit', meteoriteProcess);
@@ -1046,7 +1058,7 @@
                 eggPositionX = pos;
                 const specialEggClass = isIceEgg ? "ice-egg" : (isGoldenEgg ? "golden-egg" : "");
                 const eggClass = specialEggClass ? " class='" + specialEggClass + "'" : "";
-                $("#canvas").append("<img src=\"./egg-white-1.png\" style=\"left:" + pos + "px; top:0px; width: 74px; position: absolute\" id=\"egg\" name=\"egg\"" + eggClass + " />");
+                $("#canvas").append("<img src=\"./egg-white-1.png?v=20261231-1\" style=\"left:" + pos + "px; top:0px; width: 74px; position: absolute\" id=\"egg\" name=\"egg\"" + eggClass + " />");
                 eggProcess = gameInterval(function () {
                     d = performEggFall('#egg', eggProcess);
                 }, speedEgg);
@@ -1234,10 +1246,10 @@
 
     <div id="skin-menu" role="dialog" aria-modal="true" aria-label="Choose a dinosaur skin"></div>
 
-    <div style="max-width:1152px; max-height:648px; position: absolute; background-image: url('./background.jpg'); background-repeat: no-repeat; background-size: contain, cover;   height: 648px; width: 1152px;"
+    <div style="max-width:1152px; max-height:648px; position: absolute; background-image: url('./background.jpg?v=20261231-1'); background-repeat: no-repeat; background-size: contain, cover;   height: 648px; width: 1152px;"
          id="canvas" name="canvas">
 
-        <img src="./dino1.png" style="left:950px; top:480px; position: absolute" id="dino" name="dino"/>
+        <img src="./dino1.png?v=20261231-1" style="left:950px; top:480px; position: absolute" id="dino" name="dino"/>
         <div id="android-movement-controls" aria-label="Dinosaur movement controls">
             <button type="button" class="android-move-button" data-direction="left"
                     aria-label="Move dinosaur left" title="Move left"><span aria-hidden="true">◀</span></button>
