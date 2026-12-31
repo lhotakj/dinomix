@@ -1106,13 +1106,15 @@
                 }
             }, { passive: false });
 
-            // BrowseHere's virtual mouse can move even when it does not emit DPAD key events.
-            // When pointer movement reaches the page, map the cursor to the game stage
-            // and steer the dinosaur horizontally. Keep keyboard/DPAD handling above intact.
+            // BrowseHere's virtual mouse may not emit DPAD key events.
+            // Move the dinosaur to the position the player clicks/taps, then leave
+            // it there when the pointer is released. Keep keyboard/DPAD handling intact.
             const gameStage = document.getElementById('canvas');
             if (gameStage) {
-                gameStage.addEventListener('pointermove', function (event) {
+                gameStage.addEventListener('pointerdown', function (event) {
                     if (!gameRunning || gamePaused || skinMenuOpen) return;
+                    // The Android overlay buttons have their own hold-to-move behavior.
+                    if (event.target.closest && event.target.closest('#android-movement-controls')) return;
                     const bounds = gameStage.getBoundingClientRect();
                     if (!bounds.width) return;
                     const stageX = (event.clientX - bounds.left) * GAME_WIDTH / bounds.width;
