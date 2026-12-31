@@ -188,10 +188,8 @@
             }
 
             function renderDinosaurFrame() {
-                const canvas = document.getElementById('dino');
-                if (!canvas) return;
-                const context = canvas.getContext('2d');
-                context.clearRect(0, 0, DINO_WIDTH, DINO_HEIGHT);
+                const dinosaur = document.getElementById('dino');
+                if (!dinosaur) return;
 
                 const animationId = equippedSkin === 'frost' && frostSaurusUnlocked
                     ? 'frost' : 'default';
@@ -199,6 +197,23 @@
                 const frame = animation.frames.length
                     ? animation.frames[currentDinoFrame % animation.frames.length] : null;
                 const fallback = DINO_FALLBACK_IMAGES[animationId];
+
+                // The game markup uses an IMG element, not a canvas. Render cached
+                // sprite frames into that image and use CSS to preserve facing.
+                if (dinosaur.tagName === 'IMG') {
+                    if (frame) {
+                        dinosaur.src = frame.toDataURL('image/png');
+                    } else if (fallback && fallback.complete && fallback.naturalWidth
+                        && dinosaur.src !== fallback.src) {
+                        dinosaur.src = fallback.src;
+                    }
+                    dinosaur.style.transform = dinoFacing === 'left' ? 'scaleX(-1)' : 'none';
+                    return;
+                }
+
+                const context = dinosaur.getContext && dinosaur.getContext('2d');
+                if (!context) return;
+                context.clearRect(0, 0, DINO_WIDTH, DINO_HEIGHT);
                 context.save();
                 if (dinoFacing === 'left') {
                     context.translate(DINO_WIDTH, 0);
@@ -211,7 +226,6 @@
                 }
                 context.restore();
             }
-
             function cacheDinosaurFrames(image, animationId) {
                         const animation = DINO_ANIMATIONS[animationId];
                         const bounds = DINO_SPRITE_SHEET_BOUNDS[animationId];
@@ -346,6 +360,19 @@
                 }
                 dinoFacing = pressedMovementKeys.has(37) ? 'left' : 'right';
                 renderDinosaurFrame();
+            }
+
+            function moveDinosaurOneStep(direction) {
+                if (!gameRunning || gamePaused || skinMenuOpen) return;
+                const dinosaur = $('#dino');
+                if (!dinosaur.length) return;
+                const currentLeft = parseInt(dinosaur.css('left'), 10) || 0;
+                const nextLeft = direction === 37
+                    ? Math.max(5, currentLeft - 15)
+                    : Math.min(GAME_WIDTH - DINO_WIDTH - 2, currentLeft + 15);
+                if (nextLeft !== currentLeft) {
+                    beginDinosaurMovement(direction, direction === 37 ? 'left' : 'right', nextLeft);
+                }
             }
 
             function centerGameStage() {
@@ -569,7 +596,8 @@
                 updateBiomeCounterVisibility();
                 dinoFacing = 'right';
                 currentDinoFrame = 0;
-                $('#canvas').empty().append(
+                $('#canvas').children().not('#android-movement-controls').remove();
+                $('#canvas').append(
                     $('<canvas>', {
                         id: 'dino',
                         name: 'dino',
@@ -1103,6 +1131,57 @@
                 }, { passive: true });
             }
 
+            // Show large, translucent movement controls only on Android devices.
+            if (/Android/i.test(navigator.userAgent || '')) {
+                document.documentElement.classList.add('android-device');
+                const movementControls = document.getElementById('android-movement-controls');
+                let touchMovementTimer = null;
+                let activeTouchDirection = null;
+
+                function stopTouchMovement() {
+                    if (touchMovementTimer) {
+                        clearInterval(touchMovementTimer);
+                        touchMovementTimer = null;
+                    }
+                    if (activeTouchDirection !== null) {
+                        releaseDinosaurMovement({
+                            keyCode: activeTouchDirection,
+                            which: activeTouchDirection,
+                            key: activeTouchDirection === 37 ? 'ArrowLeft' : 'ArrowRight'
+                        });
+                        activeTouchDirection = null;
+                    }
+                }
+
+                movementControls.querySelectorAll('.android-move-button').forEach(function (button) {
+                    const direction = button.dataset.direction === 'left' ? 37 : 39;
+                    button.addEventListener('pointerdown', function (event) {
+                        event.preventDefault();
+                        if (!gameRunning || gamePaused || skinMenuOpen) return;
+                        stopTouchMovement();
+                        activeTouchDirection = direction;
+                        try { button.setPointerCapture(event.pointerId); } catch (error) {}
+                        moveDinosaurOneStep(direction);
+                        touchMovementTimer = setInterval(function () {
+                            moveDinosaurOneStep(direction);
+                        }, 55);
+                    });
+
+                    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (eventName) {
+                        button.addEventListener(eventName, stopTouchMovement);
+                    });
+
+                    // A remote's OK/Select key activates the focused control once.
+                    button.addEventListener('click', function (event) {
+                        if (event.detail === 0) moveDinosaurOneStep(direction);
+                    });
+                });
+                window.addEventListener('blur', stopTouchMovement);
+                document.addEventListener('visibilitychange', function () {
+                    if (document.hidden) stopTouchMovement();
+                });
+            }
+
             document.addEventListener('keyup', releaseDinosaurMovement);
             window.addEventListener('blur', function () {
                 if (dinoAnimationTimer) {
@@ -1171,6 +1250,12 @@
          id="canvas" name="canvas">
 
         <img src="./dino1.png?v=20261231-1" style="left:950px; top:480px; position: absolute" id="dino" name="dino"/>
+        <div id="android-movement-controls" aria-label="Dinosaur movement controls">
+            <button type="button" class="android-move-button" data-direction="left"
+                    aria-label="Move dinosaur left" title="Move left"><span aria-hidden="true">◀</span></button>
+            <button type="button" class="android-move-button" data-direction="right"
+                    aria-label="Move dinosaur right" title="Move right"><span aria-hidden="true">▶</span></button>
+        </div>
     </div>
 
 </div>
