@@ -1,7 +1,7 @@
 @font-face {
     font-family: 'dinosaurregular';
-    src: url('ttf/dinosaur-webfont.woff2') format('woff2'),
-    url('ttf/dinosaur-webfont.woff') format('woff');
+    src: url('ttf/dinosaur-webfont.woff2?v=20261231-1') format('woff2'),
+    url('ttf/dinosaur-webfont.woff?v=20261231-1') format('woff');
     font-weight: normal;
     font-style: normal;
 
