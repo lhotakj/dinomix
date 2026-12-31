@@ -310,11 +310,24 @@
             function beginDinosaurMovement(keyCode, direction, nextLeft, smooth) {
                         const dinosaur = $('#dino');
                         if (smooth) {
+                            // A new click replaces any previous destination.
+                            pressedMovementKeys.clear();
                             const currentLeft = parseInt(dinosaur.css('left'), 10) || 0;
                             const distance = Math.abs(nextLeft - currentLeft);
                             dinosaur.stop(true).animate(
                                 { left: nextLeft + 'px' },
-                                { duration: Math.max(180, Math.min(900, distance * 1.1)), queue: false }
+                                {
+                                    duration: Math.max(180, Math.min(900, distance * 1.1)),
+                                    queue: false,
+                                    complete: function () {
+                                        pressedMovementKeys.delete(keyCode);
+                                        if (!pressedMovementKeys.size && dinoAnimationTimer) {
+                                            clearInterval(dinoAnimationTimer);
+                                            gameTimers.delete(dinoAnimationTimer);
+                                            dinoAnimationTimer = null;
+                                        }
+                                    }
+                                }
                             );
                         } else {
                             dinosaur.css('left', nextLeft + 'px');
